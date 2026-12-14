@@ -1,5 +1,7 @@
 package com.wasl.owner
 
+import com.wasl.owner.core.config.SupabaseConfig
+
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -57,8 +59,8 @@ private suspend fun signIn(email: String, password: String): Pair<String, String
     val body = JSONObject().put("email", email).put("password", password).toString()
         .toRequestBody("application/json".toMediaType())
     val request = Request.Builder()
-        .url("${BuildConfig.SUPABASE_URL}/auth/v1/token?grant_type=password")
-        .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+        .url("${SupabaseConfig.URL}/auth/v1/token?grant_type=password")
+        .addHeader("apikey", SupabaseConfig.PUBLISHABLE_KEY)
         .addHeader("Content-Type", "application/json")
         .post(body).build()
     http.newCall(request).execute().use { response ->
@@ -71,8 +73,8 @@ private suspend fun signIn(email: String, password: String): Pair<String, String
 private suspend fun loadDashboard(accessToken: String): DashboardStats = withContext(Dispatchers.IO) {
     val body = "{}".toRequestBody("application/json".toMediaType())
     val request = Request.Builder()
-        .url("${BuildConfig.SUPABASE_URL}/functions/v1/wasl-owner-dashboard")
-        .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+        .url("${SupabaseConfig.URL}/functions/v1/wasl-owner-dashboard")
+        .addHeader("apikey", SupabaseConfig.PUBLISHABLE_KEY)
         .addHeader("Authorization", "Bearer $accessToken")
         .post(body).build()
     http.newCall(request).execute().use { response ->
