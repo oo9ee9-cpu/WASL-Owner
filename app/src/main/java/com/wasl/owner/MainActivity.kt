@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -105,10 +106,13 @@ private fun OwnerApp() {
 
     LaunchedEffect(token) {
         val current = token ?: return@LaunchedEffect
-        loading = true
-        try { stats = loadDashboard(current); error = "" }
-        catch (e: Exception) { stats = null; error = e.message ?: "تعذر الاتصال" }
-        finally { loading = false }
+        while (true) {
+            loading = stats == null
+            try { stats = loadDashboard(current); error = "" }
+            catch (e: Exception) { if (stats == null) error = e.message ?: "تعذر الاتصال" }
+            finally { loading = false }
+            delay(30_000)
+        }
     }
 
     if (token == null) {
@@ -168,7 +172,7 @@ private fun OwnerApp() {
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink, titleContentColor = Color.White))
         }) { pad ->
             LazyColumn(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { Text("مؤشرات المنصة الحية — تحديث عند فتح اللوحة", color = Muted) }
+                item { Text("مؤشرات المنصة الحية — تحديث تلقائي كل 30 ثانية", color = Muted) }
                 item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("إجمالي المستخدمين", s.users, Modifier.weight(1f)); StatCard("متصلون الآن", s.online, Modifier.weight(1f)) } }
                 item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("نشطون آخر 24 ساعة", s.active24h, Modifier.weight(1f)); StatCard("مستخدمون جدد اليوم", s.newUsersToday, Modifier.weight(1f)) } }
                 item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("المحادثات", s.conversations, Modifier.weight(1f)); StatCard("الرسائل إجمالاً", s.messages, Modifier.weight(1f)) } }
