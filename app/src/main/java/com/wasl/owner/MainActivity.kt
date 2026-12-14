@@ -3,10 +3,10 @@ package com.wasl.owner
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -15,102 +15,168 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.IOException
 
 private val Ink = Color(0xFF101827)
 private val Panel = Color(0xFF1B2638)
 private val Accent = Color(0xFFFF9F43)
 private val Muted = Color(0xFF9BA9BC)
+private val http = OkHttpClient()
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Ink, surface = Panel)) { OwnerHome() } }
-    }
-}
-
-@Composable
-private fun OwnerHome() {
-    var selected by remember { mutableStateOf("الرئيسية") }
-    val sections = listOf("الرئيسية", "المستخدمون", "القنوات والمجموعات", "البلاغات", "التوثيق", "المشرفون", "الإشعارات", "سجل التدقيق")
-    Scaffold(containerColor = Ink, bottomBar = {
-        NavigationBar(containerColor = Panel) {
-            NavigationBarItem(selected == "الرئيسية", { selected = "الرئيسية" }, icon = { Icon(Icons.Rounded.Dashboard, null) }, label = { Text("الرئيسية") })
-            NavigationBarItem(selected == "المستخدمون", { selected = "المستخدمون" }, icon = { Icon(Icons.Rounded.People, null) }, label = { Text("المستخدمون") })
-            NavigationBarItem(selected == "البلاغات", { selected = "البلاغات" }, icon = { Icon(Icons.Rounded.Flag, null) }, label = { Text("البلاغات") })
-            NavigationBarItem(selected == "الإعدادات", { selected = "الإعدادات" }, icon = { Icon(Icons.Rounded.Settings, null) }, label = { Text("الإعدادات") })
-        }
-    }) { pad ->
-        LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item {
-                Spacer(Modifier.height(18.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(shape = RoundedCornerShape(14.dp), color = Accent) { Icon(Icons.Rounded.AdminPanelSettings, null, Modifier.padding(11.dp), tint = Ink) }
-                    Spacer(Modifier.width(12.dp))
-                    Column { Text("WASL OWNER", color = Color.White, fontWeight = FontWeight.Black, fontSize = 20.sp); Text("لوحة إدارة منصة وصل", color = Muted, fontSize = 12.sp) }
-                    Spacer(Modifier.weight(1f))
-                    Icon(Icons.Rounded.NotificationsNone, null, tint = Color.White)
-                }
+        setContent {
+            MaterialTheme(colorScheme = darkColorScheme(primary = Accent, background = Ink, surface = Panel)) {
+                OwnerApp()
             }
-            item {
-                Surface(color = Panel, shape = RoundedCornerShape(20.dp)) {
-                    Column(Modifier.padding(18.dp)) {
-                        Text("مرحباً بك، مالك المنصة", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                        Text("مركز التحكم والإشراف على WASL", color = Muted, modifier = Modifier.padding(top = 5.dp))
-                        Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Shield, null, tint = Accent)
-                            Text("وصول المالك محمي — يتطلب تحققاً من الخادم", color = Accent, fontSize = 11.sp, modifier = Modifier.padding(start = 7.dp))
-                        }
-                    }
-                }
-            }
-            item { Text("نظرة عامة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard("المستخدمون", "—", Icons.Rounded.People, Modifier.weight(1f))
-                    StatCard("القنوات", "—", Icons.Rounded.Campaign, Modifier.weight(1f))
-                }
-            }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatCard("البلاغات", "—", Icons.Rounded.Flag, Modifier.weight(1f))
-                    StatCard("المشرفون", "—", Icons.Rounded.AdminPanelSettings, Modifier.weight(1f))
-                }
-            }
-            item { Text("أدوات الإدارة", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-            items(sections.drop(1).size) { index ->
-                val title = sections.drop(1)[index]
-                Surface(color = Panel, shape = RoundedCornerShape(15.dp), onClick = { selected = title }) {
-                    Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(sectionIcon(title), null, tint = Accent)
-                        Text(title, color = Color.White, modifier = Modifier.weight(1f).padding(horizontal = 12.dp))
-                        Icon(Icons.Rounded.ChevronLeft, null, tint = Muted)
-                    }
-                }
-            }
-            item { Text("البيانات الحقيقية ستظهر بعد إكمال ربط Supabase والتحقق من صلاحية المالك.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(vertical = 8.dp)) }
         }
     }
 }
 
+private data class DashboardStats(
+    val users: Int, val posts: Int, val channels: Int, val communities: Int,
+    val reports: Int, val tickets: Int, val verification: Int
+)
+
+private suspend fun signIn(email: String, password: String): Pair<String, String> = withContext(Dispatchers.IO) {
+    val body = JSONObject().put("email", email).put("password", password).toString()
+        .toRequestBody("application/json".toMediaType())
+    val request = Request.Builder()
+        .url("${BuildConfig.SUPABASE_URL}/auth/v1/token?grant_type=password")
+        .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+        .addHeader("Content-Type", "application/json")
+        .post(body).build()
+    http.newCall(request).execute().use { response ->
+        val json = JSONObject(response.body?.string().orEmpty())
+        if (!response.isSuccessful) throw IOException(json.optString("msg", json.optString("message", "تعذر تسجيل الدخول")))
+        json.getString("access_token") to json.optString("refresh_token")
+    }
+}
+
+private suspend fun loadDashboard(accessToken: String): DashboardStats = withContext(Dispatchers.IO) {
+    val body = "{}".toRequestBody("application/json".toMediaType())
+    val request = Request.Builder()
+        .url("${BuildConfig.SUPABASE_URL}/functions/v1/wasl-owner-dashboard")
+        .addHeader("apikey", BuildConfig.SUPABASE_PUBLISHABLE_KEY)
+        .addHeader("Authorization", "Bearer $accessToken")
+        .post(body).build()
+    http.newCall(request).execute().use { response ->
+        val json = JSONObject(response.body?.string().orEmpty())
+        if (!response.isSuccessful) throw IOException(json.optString("error", "رفض الخادم الطلب"))
+        val s = json.getJSONObject("stats")
+        DashboardStats(s.optInt("users"), s.optInt("posts"), s.optInt("channels"), s.optInt("communities"),
+            s.optInt("reports"), s.optInt("tickets"), s.optInt("verification"))
+    }
+}
+
 @Composable
-private fun StatCard(title: String, value: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier) {
+private fun OwnerApp() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = remember { context.getSharedPreferences("owner_session", 0) }
+    var token by remember { mutableStateOf(prefs.getString("access_token", null)) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var stats by remember { mutableStateOf<DashboardStats?>(null) }
+    var error by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(token) {
+        val current = token ?: return@LaunchedEffect
+        loading = true
+        try { stats = loadDashboard(current); error = "" }
+        catch (e: Exception) { stats = null; error = e.message ?: "تعذر الاتصال" }
+        finally { loading = false }
+    }
+
+    if (token == null) {
+        Column(
+            Modifier.fillMaxSize().padding(24.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(Icons.Rounded.AdminPanelSettings, null, tint = Accent, modifier = Modifier.size(64.dp))
+            Text("WASL OWNER", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Black)
+            Text("تسجيل الدخول بحساب WASL", color = Muted, modifier = Modifier.padding(bottom = 24.dp))
+            OutlinedTextField(email, { email = it }, label = { Text("البريد الإلكتروني") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(password, { password = it }, label = { Text("كلمة المرور") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+            if (error.isNotBlank()) Text(error, color = Color(0xFFFF7777), modifier = Modifier.padding(12.dp))
+            Button(onClick = {
+                if (email.isBlank() || password.isBlank()) { error = "أدخل البريد وكلمة المرور"; return@Button }
+                loading = true; error = ""
+                scope.launch {
+                    try {
+                        val session = signIn(email.trim(), password)
+                        prefs.edit().putString("access_token", session.first).putString("refresh_token", session.second).apply()
+                        token = session.first
+                    } catch (e: Exception) { error = e.message ?: "فشل تسجيل الدخول" }
+                    finally { loading = false }
+                }
+            }, enabled = !loading, modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Ink)
+                else Text("تسجيل الدخول")
+            }
+            Text("يتم التحقق من صلاحية المالك على الخادم، ولا تكفي معرفة كلمة المرور وحدها.", color = Muted, fontSize = 11.sp,
+                modifier = Modifier.padding(top = 18.dp))
+        }
+    } else if (stats == null) {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(Icons.Rounded.ShieldLock, null, tint = Accent, modifier = Modifier.size(54.dp))
+            Text(if (loading) "جارٍ التحقق من صلاحية المالك..." else "تعذر فتح لوحة المالك", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(error, color = Muted, modifier = Modifier.padding(top = 12.dp))
+            if (error.contains("صلاحية") || error.contains("403")) {
+                Text("حسابك لم يُضف بعد إلى قائمة مالكي المنصة. أرسل بريد حساب WASL الذي ستستخدمه للمالك الأول.", color = Accent,
+                    modifier = Modifier.padding(top = 12.dp))
+            }
+            OutlinedButton(onClick = {
+                prefs.edit().clear().apply(); token = null; stats = null; password = ""
+            }, modifier = Modifier.padding(top = 20.dp)) { Text("تسجيل الخروج") }
+            TextButton(onClick = { val t = token; if (t != null) { loading = true; scope.launch {
+                try { stats = loadDashboard(t); error = "" } catch (e: Exception) { error = e.message ?: "فشل" } finally { loading = false }
+            } } }) { Text("إعادة المحاولة") }
+        }
+    } else {
+        val s = stats!!
+        Scaffold(containerColor = Ink, topBar = {
+            TopAppBar(title = { Column { Text("WASL OWNER", fontWeight = FontWeight.Black); Text("لوحة إدارة المنصة", fontSize = 11.sp, color = Muted) } },
+                actions = { IconButton(onClick = { prefs.edit().clear().apply(); token = null; stats = null }) { Icon(Icons.Rounded.Logout, "خروج", tint = Color.White) } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink, titleContentColor = Color.White))
+        }) { pad ->
+            LazyColumn(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item { Text("نظرة عامة مباشرة من Supabase", color = Muted) }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("المستخدمون", s.users, Modifier.weight(1f)); StatCard("المنشورات", s.posts, Modifier.weight(1f)) } }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("القنوات", s.channels, Modifier.weight(1f)); StatCard("المجموعات", s.communities, Modifier.weight(1f)) } }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("البلاغات", s.reports, Modifier.weight(1f)); StatCard("طلبات الدعم", s.tickets, Modifier.weight(1f)) } }
+                item { StatCard("طلبات التوثيق", s.verification, Modifier.fillMaxWidth()) }
+                item { Text("الاتصال بقاعدة WASL نشط. ستُضاف أدوات التعديل والإشراف بعد تثبيت صلاحية المالك.", color = Accent, fontSize = 12.sp) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StatCard(title: String, value: Int, modifier: Modifier = Modifier) {
     Surface(modifier, color = Panel, shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(15.dp)) {
-            Icon(icon, null, tint = Accent)
-            Text(value, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp))
+        Column(Modifier.padding(16.dp)) {
+            Text(value.toString(), color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Bold)
             Text(title, color = Muted, fontSize = 12.sp)
         }
     }
-}
-
-private fun sectionIcon(title: String) = when (title) {
-    "المستخدمون" -> Icons.Rounded.People
-    "القنوات والمجموعات" -> Icons.Rounded.Campaign
-    "البلاغات" -> Icons.Rounded.Flag
-    "التوثيق" -> Icons.Rounded.Verified
-    "المشرفون" -> Icons.Rounded.AdminPanelSettings
-    "الإشعارات" -> Icons.Rounded.Notifications
-    else -> Icons.Rounded.History
 }
