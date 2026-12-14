@@ -47,8 +47,9 @@ class MainActivity : ComponentActivity() {
 }
 
 private data class DashboardStats(
-    val users: Int, val posts: Int, val channels: Int, val communities: Int,
-    val reports: Int, val tickets: Int, val verification: Int
+    val users: Int, val online: Int, val active24h: Int, val conversations: Int,
+    val messages: Int, val messagesToday: Int, val newUsersToday: Int, val reports: Int,
+    val posts: Int, val channels: Int, val groups: Int, val weekly: List<JSONObject>
 )
 
 private suspend fun signIn(email: String, password: String): Pair<String, String> = withContext(Dispatchers.IO) {
@@ -77,8 +78,15 @@ private suspend fun loadDashboard(accessToken: String): DashboardStats = withCon
         val json = JSONObject(response.body?.string().orEmpty())
         if (!response.isSuccessful) throw IOException(json.optString("error", "رفض الخادم الطلب"))
         val s = json.getJSONObject("stats")
-        DashboardStats(s.optInt("users"), s.optInt("posts"), s.optInt("channels"), s.optInt("communities"),
-            s.optInt("reports"), s.optInt("tickets"), s.optInt("verification"))
+        val weeklyJson = s.optJSONArray("weekly")
+        val days = mutableListOf<JSONObject>()
+        if (weeklyJson != null) for (i in 0 until weeklyJson.length()) days.add(weeklyJson.getJSONObject(i))
+        DashboardStats(
+            s.optInt("usersTotal"), s.optInt("onlineNow"), s.optInt("active24h"),
+            s.optInt("conversationsTotal"), s.optInt("messagesTotal"), s.optInt("messagesToday"),
+            s.optInt("newUsersToday"), s.optInt("openReports"), s.optInt("postsTotal"),
+            s.optInt("channelsTotal"), s.optInt("groupsTotal"), days
+        )
     }
 }
 
@@ -138,7 +146,7 @@ private fun OwnerApp() {
         }
     } else if (stats == null) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Rounded.ShieldLock, null, tint = Accent, modifier = Modifier.size(54.dp))
+            Icon(Icons.Rounded.Lock, null, tint = Accent, modifier = Modifier.size(54.dp))
             Text(if (loading) "جارٍ التحقق من صلاحية المالك..." else "تعذر فتح لوحة المالك", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             Text(error, color = Muted, modifier = Modifier.padding(top = 12.dp))
             if (error.contains("صلاحية") || error.contains("403")) {
@@ -160,12 +168,24 @@ private fun OwnerApp() {
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink, titleContentColor = Color.White))
         }) { pad ->
             LazyColumn(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { Text("نظرة عامة مباشرة من Supabase", color = Muted) }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("المستخدمون", s.users, Modifier.weight(1f)); StatCard("المنشورات", s.posts, Modifier.weight(1f)) } }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("القنوات", s.channels, Modifier.weight(1f)); StatCard("المجموعات", s.communities, Modifier.weight(1f)) } }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("البلاغات", s.reports, Modifier.weight(1f)); StatCard("طلبات الدعم", s.tickets, Modifier.weight(1f)) } }
-                item { StatCard("طلبات التوثيق", s.verification, Modifier.fillMaxWidth()) }
-                item { Text("الاتصال بقاعدة WASL نشط. ستُضاف أدوات التعديل والإشراف بعد تثبيت صلاحية المالك.", color = Accent, fontSize = 12.sp) }
+                item { Text("مؤشرات المنصة الحية — تحديث عند فتح اللوحة", color = Muted) }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("إجمالي المستخدمين", s.users, Modifier.weight(1f)); StatCard("متصلون الآن", s.online, Modifier.weight(1f)) } }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("نشطون آخر 24 ساعة", s.active24h, Modifier.weight(1f)); StatCard("مستخدمون جدد اليوم", s.newUsersToday, Modifier.weight(1f)) } }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("المحادثات", s.conversations, Modifier.weight(1f)); StatCard("الرسائل إجمالاً", s.messages, Modifier.weight(1f)) } }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("رسائل اليوم", s.messagesToday, Modifier.weight(1f)); StatCard("بلاغات مفتوحة", s.reports, Modifier.weight(1f)) } }
+                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("المنشورات", s.posts, Modifier.weight(1f)); StatCard("القنوات", s.channels, Modifier.weight(1f)) } }
+                item { StatCard("المجموعات", s.groups, Modifier.fillMaxWidth()) }
+                item { Text("نشاط آخر 7 أيام", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+                items(s.weekly.size) { i ->
+                    val d = s.weekly[i]
+                    Surface(color = Panel, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(d.optString("date"), color = Muted)
+                            Text("مستخدمون: ${d.optInt("users")}  •  رسائل: ${d.optInt("messages")}", color = Color.White)
+                        }
+                    }
+                }
+                item { Text("الاتصال بقاعدة WASL نشط. الإحصائيات تُقرأ من الخادم بعد التحقق من صلاحية المالك.", color = Accent, fontSize = 12.sp) }
             }
         }
     }
