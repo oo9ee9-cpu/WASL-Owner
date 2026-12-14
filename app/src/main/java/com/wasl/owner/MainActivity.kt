@@ -83,6 +83,7 @@ private suspend fun loadDashboard(accessToken: String): DashboardStats = withCon
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun OwnerApp() {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { context.getSharedPreferences("owner_session", 0) }
