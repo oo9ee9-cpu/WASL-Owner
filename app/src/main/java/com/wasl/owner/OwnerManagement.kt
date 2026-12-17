@@ -157,7 +157,7 @@ fun OwnerManagementScreen(token: String, stats: DashboardStats, onLogout: () -> 
                             "غير موثق" -> !u.optBoolean("is_verified")
                             "محظور" -> u.optJSONObject("control")?.optBoolean("is_permanently_banned") == true ||
                                 !u.optJSONObject("control")?.optString("ban_until").isNullOrBlank()
-                            "جديد اليوم" -> u.optString("created_at").take(10) == java.time.LocalDate.now().toString()
+                            "جديد اليوم" -> u.optString("created_at").take(10) == java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
                             else -> true
                         }
                     }
@@ -370,7 +370,7 @@ fun OwnerManagementScreen(token: String, stats: DashboardStats, onLogout: () -> 
                     }) { Text("إزالة صلاحية المشرف") }
                 }
             },
-            dismissButton = { TextButton(onClick = { selectedUser = null }) { Text("إغلاق") }
+            dismissButton = { TextButton(onClick = { selectedUser = null }) { Text("إغلاق") } }
         )
     }
 }
