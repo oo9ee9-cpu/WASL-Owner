@@ -65,7 +65,7 @@ fun OwnerManagementScreen(token: String, stats: DashboardStats, onLogout: () -> 
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    fun run(action: suspend () -> Unit) {
+    fun perform(action: suspend () -> Unit) {
         scope.launch {
             busy = true
             try { action(); message = "تمت العملية بنجاح" }
@@ -107,7 +107,21 @@ fun OwnerManagementScreen(token: String, stats: DashboardStats, onLogout: () -> 
                     item { Text("إدارة الحسابات والتوثيق والإشعارات الرسمية ومراجعة البلاغات. الإجراءات الحساسة تنفذ عبر الخادم وتُسجل.", color = ownerMuted) }
                 }
                 "accounts" -> LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    item { OutlinedTextField(query,{query=it},modifier=Modifier.fillMaxWidth(),singleLine=true,label={Text("ابحث بالاسم أو اسم المستخدم أو المعرّف")},trailingIcon={IconButton(onClick={run { val r=ownerAction(token,JSONObject().put("action","users_search").put("query",query)); val a=r.optJSONArray("users")?:JSONArray(); users=(0 until a.length()).map{a.getJSONObject(it)} }) { Icon(Icons.Rounded.Search,"بحث") }}) }
+                    item {
+                        OutlinedTextField(
+                            value = query, onValueChange = { query = it }, modifier = Modifier.fillMaxWidth(),
+                            singleLine = true, label = { Text("ابحث بالاسم أو اسم المستخدم أو المعرّف") },
+                            trailingIcon = {
+                                IconButton(onClick = {
+                                    perform {
+                                        val result = ownerAction(token, JSONObject().put("action", "users_search").put("query", query))
+                                        val array = result.optJSONArray("users") ?: JSONArray()
+                                        users = (0 until array.length()).map { array.getJSONObject(it) }
+                                    }
+                                }) { Icon(Icons.Rounded.Search, "بحث") }
+                            }
+                        )
+                    }
                     items(users) { user ->
                         val name=user.optString("full_name",user.optString("username","حساب WASL"))
                         Surface(color=ownerPanel,shape=RoundedCornerShape(16.dp),modifier=Modifier.fillMaxWidth()) {
