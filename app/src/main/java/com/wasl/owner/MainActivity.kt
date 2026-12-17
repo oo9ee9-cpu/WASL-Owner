@@ -49,7 +49,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private data class DashboardStats(
+data class DashboardStats(
     val users: Int, val online: Int, val active24h: Int, val conversations: Int,
     val messages: Int, val messagesToday: Int, val newUsersToday: Int, val reports: Int,
     val posts: Int, val channels: Int, val groups: Int, val weekly: List<JSONObject>
@@ -167,33 +167,12 @@ private fun OwnerApp() {
             } } }) { Text("إعادة المحاولة") }
         }
     } else {
-        val s = stats!!
-        Scaffold(containerColor = Ink, topBar = {
-            TopAppBar(title = { Column { Text("WASL OWNER", fontWeight = FontWeight.Black); Text("لوحة إدارة المنصة", fontSize = 11.sp, color = Muted) } },
-                actions = { IconButton(onClick = { prefs.edit().clear().apply(); token = null; stats = null }) { Icon(Icons.Rounded.Logout, "خروج", tint = Color.White) } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink, titleContentColor = Color.White))
-        }) { pad ->
-            LazyColumn(Modifier.fillMaxSize().padding(pad).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { Text("مؤشرات المنصة الحية — تحديث تلقائي كل 30 ثانية", color = Muted) }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("إجمالي المستخدمين", s.users, Modifier.weight(1f)); StatCard("متصلون الآن", s.online, Modifier.weight(1f)) } }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("نشطون آخر 24 ساعة", s.active24h, Modifier.weight(1f)); StatCard("مستخدمون جدد اليوم", s.newUsersToday, Modifier.weight(1f)) } }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("المحادثات", s.conversations, Modifier.weight(1f)); StatCard("الرسائل إجمالاً", s.messages, Modifier.weight(1f)) } }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("رسائل اليوم", s.messagesToday, Modifier.weight(1f)); StatCard("بلاغات مفتوحة", s.reports, Modifier.weight(1f)) } }
-                item { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { StatCard("المنشورات", s.posts, Modifier.weight(1f)); StatCard("القنوات", s.channels, Modifier.weight(1f)) } }
-                item { StatCard("المجموعات", s.groups, Modifier.fillMaxWidth()) }
-                item { Text("نشاط آخر 7 أيام", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-                items(s.weekly.size) { i ->
-                    val d = s.weekly[i]
-                    Surface(color = Panel, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(13.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(d.optString("date"), color = Muted)
-                            Text("مستخدمون: ${d.optInt("users")}  •  رسائل: ${d.optInt("messages")}", color = Color.White)
-                        }
-                    }
-                }
-                item { Text("الاتصال بقاعدة WASL نشط. الإحصائيات تُقرأ من الخادم بعد التحقق من صلاحية المالك.", color = Accent, fontSize = 12.sp) }
-            }
-        }
+        OwnerManagementScreen(token!!, stats!!, onLogout = {
+            prefs.edit().clear().apply()
+            token = null
+            stats = null
+            password = ""
+        })
     }
 }
 
