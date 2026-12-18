@@ -65,6 +65,7 @@ private suspend fun ownerAction(token: String, payload: JSONObject): JSONObject 
 private fun JSONArray.toObjects(): List<JSONObject> =
     (0 until length()).mapNotNull { optJSONObject(it) }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun OwnerManagementScreen(token: String, stats: DashboardStats, onLogout: () -> Unit) {
     val tabs = listOf(
