@@ -320,10 +320,10 @@ fun OwnerManagementScreen(token: String, stats: DashboardStats, onLogout: () -> 
                                     if (post != null) Text("معاينة المحتوى: ${post.optString("content")}", color = ownerMuted, fontSize = 12.sp)
                                     Text("المعرّف: ${report.optString("id")}", color = ownerMuted, fontSize = 10.sp)
                                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                        OutlinedButton(onClick = { reportAction(report, "resolve", token, ::perform) { reports = reports.filterNot { it.optString("id") == report.optString("id") } } }) { Text("إغلاق") }
-                                        OutlinedButton(onClick = { reportAction(report, "delete_post", token, ::perform) { reports = reports.filterNot { it.optString("id") == report.optString("id") } } }) { Text("حذف المحتوى") }
-                                        OutlinedButton(onClick = { reportAction(report, "ban_user", token, ::perform) { reports = reports.filterNot { it.optString("id") == report.optString("id") } } }) { Text("حظر الناشر") }
-                                        OutlinedButton(onClick = { reportAction(report, "warn_user", token, ::perform) { } }) { Text("تحذير") }
+                                        OutlinedButton(onClick = { reportAction(report, "resolve", token, { task -> perform(task) }) { reports = reports.filterNot { it.optString("id") == report.optString("id") } } }) { Text("إغلاق") }
+                                        OutlinedButton(onClick = { reportAction(report, "delete_post", token, { task -> perform(task) }) { reports = reports.filterNot { it.optString("id") == report.optString("id") } } }) { Text("حذف المحتوى") }
+                                        OutlinedButton(onClick = { reportAction(report, "ban_user", token, { task -> perform(task) }) { reports = reports.filterNot { it.optString("id") == report.optString("id") } } }) { Text("حظر الناشر") }
+                                        OutlinedButton(onClick = { reportAction(report, "warn_user", token, { task -> perform(task) }) { } }) { Text("تحذير") }
                                     }
                                 }
                             }
